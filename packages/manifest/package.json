@@ -1,0 +1,23 @@
+{
+  "name": "@void-platform/manifest",
+  "version": "0.1.0",
+  "description": "Types, JSON Schema and validator for the VOID application manifest.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./schema.json": "./schema/manifest.schema.json"
+  },
+  "files": ["dist", "schema"],
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "git+https://github.com/VOID-IND/void-sdk.git", "directory": "packages/manifest" },
+  "publishConfig": { "access": "public", "provenance": true },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

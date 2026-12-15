@@ -1,0 +1,25 @@
+{
+  "manifestVersion": 1,
+  "id": "orbit.repository",
+  "publisher": "orbit",
+  "namespace": "orbit",
+  "name": "ORBIT Repository",
+  "description": "Maintain a workspace repository catalogue and record which repositories support each VOID project.",
+  "version": "0.1.1",
+  "platformApi": { "minimum": "1.0.0", "maximumExclusive": "2.0.0" },
+  "modules": [
+    { "id": "repositories", "type": "workspace.page", "title": "Repositories", "entry": "ui/repositories.json" },
+    { "id": "project-repositories", "type": "project.tab", "title": "Repositories", "entry": "ui/project-repositories.json" }
+  ],
+  "permissions": { "scopes": ["workspaces:read", "projects:read", "storage:read", "storage:write", "lattice:read"] },
+  "runtime": { "type": "declarative" },
+  "storage": {
+    "collections": [
+      { "name": "repository-references", "schemaPath": "schemas/repository-reference.json", "schemaVersion": 1 },
+      { "name": "project-references", "schemaPath": "schemas/project-reference.json", "schemaVersion": 1 }
+    ]
+  },
+  "elements": [
+    {"version": 1, "moduleId": "project-repositories", "collection": "project-references", "type": "repository", "primitive": "entity", "titleField": "title"}
+  ]
+}

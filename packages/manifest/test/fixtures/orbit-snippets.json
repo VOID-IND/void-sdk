@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 1,
+  "id": "orbit.snippets",
+  "publisher": "orbit",
+  "namespace": "orbit",
+  "name": "ORBIT Snippets",
+  "description": "Save reusable text, commands, and code snippets in a workspace library.",
+  "version": "0.1.1",
+  "platformApi": {
+    "minimum": "1.0.0",
+    "maximumExclusive": "2.0.0"
+  },
+  "modules": [
+    {
+      "id": "workspace-snippets",
+      "type": "workspace.page",
+      "title": "ORBIT Snippets",
+      "entry": "ui/snippets.json"
+    }
+  ],
+  "permissions": {
+    "scopes": ["workspaces:read", "storage:read", "storage:write", "lattice:read"]
+  },
+  "runtime": { "type": "declarative" },
+  "storage": {
+    "collections": [
+      {
+        "name": "snippets",
+        "schemaPath": "schemas/snippet.json",
+        "schemaVersion": 1
+      }
+    ]
+  },
+  "elements": [
+    {"version": 1, "moduleId": "workspace-snippets", "collection": "snippets", "type": "snippet", "primitive": "document", "titleField": "title"}
+  ]
+}

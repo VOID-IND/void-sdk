@@ -1,0 +1,18 @@
+name: VOID
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx void validate
+      # The committed app/ folder is what VOID reviews. Fail when it is stale.
+      - run: npx void build --check
+      - run: npm test

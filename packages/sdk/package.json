@@ -1,0 +1,26 @@
+{
+  "name": "@void-platform/sdk",
+  "version": "0.1.0",
+  "description": "Client SDK for apps running inside VOID: storage, context and UI bridge, with React bindings.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./react": { "types": "./dist/react.d.ts", "default": "./dist/react.js" },
+    "./host": { "types": "./dist/host.d.ts", "default": "./dist/host.js" }
+  },
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "git+https://github.com/VOID-IND/void-sdk.git", "directory": "packages/sdk" },
+  "publishConfig": { "access": "public", "provenance": true },
+  "peerDependencies": { "react": ">=18" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "devDependencies": { "@types/react": "^19.0.0", "react": "^19.0.0", "jsdom": "^25.0.0" },
+  "scripts": {
+    "build": "tsup src/index.ts src/react.ts src/host.ts --format esm --dts --clean --external react",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

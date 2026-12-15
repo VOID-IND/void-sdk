@@ -1,0 +1,25 @@
+{
+  "name": "{{slug}}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "{{description}}",
+  "scripts": {
+    "dev": "void dev",
+    "build": "void build",
+    "check": "void validate && void build --check",
+    "pack": "void pack",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@void-platform/sdk": "{{sdkRange}}"
+  },
+  "devDependencies": {
+    "@void-platform/cli": "{{sdkRange}}",
+    "@void-platform/manifest": "{{sdkRange}}",
+    "@void-platform/testing": "{{sdkRange}}",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@void-platform/testing",
+  "version": "0.1.0",
+  "description": "A local VOID host for unit tests and `void dev`: in-memory storage with Core's schema rules.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "git+https://github.com/VOID-IND/void-sdk.git", "directory": "packages/testing" },
+  "publishConfig": { "access": "public", "provenance": true },
+  "dependencies": {
+    "@void-platform/manifest": "workspace:^",
+    "@void-platform/sdk": "workspace:^"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

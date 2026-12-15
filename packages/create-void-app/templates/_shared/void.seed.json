@@ -1,0 +1,7 @@
+{
+  "tasks": [
+    { "title": "Open this app in VOID with `void dev --live`", "done": false },
+    { "title": "Edit src and watch the preview reload", "done": false },
+    { "title": "Run `void validate` before you submit", "done": true }
+  ]
+}

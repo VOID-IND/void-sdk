@@ -1,0 +1,42 @@
+{
+  "name": "create-void-app",
+  "version": "0.1.0",
+  "description": "Scaffold a VOID app: `npm create void-app`.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "create-void-app": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VOID-IND/void-sdk.git",
+    "directory": "packages/create-void-app"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --dir test"
+  },
+  "devDependencies": {
+    "@void-platform/manifest": "workspace:^"
+  }
+}

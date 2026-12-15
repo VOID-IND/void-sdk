@@ -1,0 +1,95 @@
+{
+  "manifestVersion": 1,
+  "id": "orbit.canvas",
+  "publisher": "orbit",
+  "namespace": "orbit",
+  "name": "ORBIT Canvas",
+  "description": "Create and revisit whiteboards in your workspace and projects.",
+  "version": "0.3.1",
+  "platformApi": {
+    "minimum": "1.0.0",
+    "maximumExclusive": "2.0.0"
+  },
+  "modules": [
+    {
+      "id": "workspace-canvas",
+      "type": "workspace.page",
+      "title": "ORBIT Canvas",
+      "entry": "ui/canvas.json"
+    },
+    {
+      "id": "project-canvas",
+      "type": "project.tab",
+      "title": "Canvas",
+      "entry": "ui/canvas.json"
+    }
+  ],
+  "knowledgeProviders": [
+    {
+      "id": "workspace-whiteboards",
+      "title": "Workspace whiteboards",
+      "collection": "whiteboards",
+      "retrieval": {
+        "version": 1,
+        "kind": "storage.collection",
+        "moduleId": "workspace-canvas",
+        "titleField": "title",
+        "textField": "elements",
+        "listItemField": "text"
+      }
+    },
+    {
+      "id": "project-whiteboards",
+      "title": "Project whiteboards",
+      "collection": "whiteboards",
+      "retrieval": {
+        "version": 1,
+        "kind": "storage.collection",
+        "moduleId": "project-canvas",
+        "titleField": "title",
+        "textField": "elements",
+        "listItemField": "text"
+      }
+    }
+  ],
+  "permissions": {
+    "scopes": [
+      "projects:read",
+      "storage:read",
+      "storage:write",
+      "knowledge:read",
+      "intelligence:read",
+      "lattice:read"
+    ]
+  },
+  "runtime": {
+    "type": "declarative"
+  },
+  "storage": {
+    "collections": [
+      {
+        "name": "whiteboards",
+        "schemaPath": "schemas/whiteboard.json",
+        "schemaVersion": 1
+      }
+    ]
+  },
+  "elements": [
+    {
+      "version": 1,
+      "moduleId": "workspace-canvas",
+      "collection": "whiteboards",
+      "type": "whiteboard",
+      "primitive": "visual",
+      "titleField": "title"
+    },
+    {
+      "version": 1,
+      "moduleId": "project-canvas",
+      "collection": "whiteboards",
+      "type": "whiteboard",
+      "primitive": "visual",
+      "titleField": "title"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "manifestVersion": 1,
+  "id": "{{id}}",
+  "publisher": "{{namespace}}",
+  "namespace": "{{namespace}}",
+  "name": "{{title}}",
+  "description": "{{description}}",
+  "version": "0.1.0",
+  "platformApi": { "minimum": "1.1.0", "maximumExclusive": "2.0.0" },
+  "modules": [
+    { "id": "main", "type": "workspace.page", "title": "{{title}}" }
+  ],
+  "permissions": { "scopes": ["storage:read", "storage:write", "lattice:read"] },
+  "storage": {
+    "collections": [
+      { "name": "tasks", "schemaPath": "schemas/task.json", "schemaVersion": 1 }
+    ]
+  },
+  "elements": [
+    { "version": 1, "moduleId": "main", "collection": "tasks", "type": "task", "primitive": "entity", "titleField": "title" }
+  ],
+  "runtime": { "type": "sandbox", "entry": "app/main.js", "styles": "app/main.css" }
+}

@@ -1,0 +1,518 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Collection": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "schemaPath": {
+          "maxLength": 180,
+          "pattern": "^schemas/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.json$",
+          "title": "Schemapath",
+          "type": "string"
+        },
+        "schemaVersion": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "schemaPath",
+        "schemaVersion"
+      ],
+      "title": "Collection",
+      "type": "object"
+    },
+    "CollectionKnowledgeV1": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "storage.collection",
+          "title": "Kind",
+          "type": "string"
+        },
+        "moduleId": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Moduleid",
+          "type": "string"
+        },
+        "titleField": {
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+          "title": "Titlefield",
+          "type": "string"
+        },
+        "textField": {
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+          "title": "Textfield",
+          "type": "string"
+        },
+        "listItemField": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Listitemfield"
+        },
+        "eligibleField": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eligiblefield"
+        }
+      },
+      "required": [
+        "version",
+        "kind",
+        "moduleId",
+        "titleField",
+        "textField"
+      ],
+      "title": "CollectionKnowledgeV1",
+      "type": "object"
+    },
+    "Contribution": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "workspace.page",
+            "project.tab"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Title",
+          "type": "string"
+        },
+        "entry": {
+          "maxLength": 180,
+          "pattern": "^ui/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.json$",
+          "title": "Entry",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title"
+      ],
+      "title": "Contribution",
+      "type": "object"
+    },
+    "ElementProvider": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "moduleId": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Moduleid",
+          "type": "string"
+        },
+        "collection": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Collection",
+          "type": "string"
+        },
+        "type": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Type",
+          "type": "string"
+        },
+        "primitive": {
+          "enum": [
+            "visual",
+            "document",
+            "entity",
+            "dataset"
+          ],
+          "title": "Primitive",
+          "type": "string"
+        },
+        "titleField": {
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+          "title": "Titlefield",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "moduleId",
+        "collection",
+        "type",
+        "primitive",
+        "titleField"
+      ],
+      "title": "ElementProvider",
+      "type": "object"
+    },
+    "KnowledgeProvider": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Title",
+          "type": "string"
+        },
+        "collection": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Collection",
+          "type": "string"
+        },
+        "retrieval": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CollectionKnowledgeV1"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "collection"
+      ],
+      "title": "KnowledgeProvider",
+      "type": "object"
+    },
+    "Permissions": {
+      "additionalProperties": false,
+      "properties": {
+        "scopes": {
+          "items": {
+            "enum": [
+              "workspaces:read",
+              "projects:read",
+              "storage:read",
+              "storage:write",
+              "tools:discover",
+              "tools:invoke",
+              "knowledge:read",
+              "intelligence:read",
+              "lattice:read"
+            ],
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Scopes",
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "scopes"
+      ],
+      "title": "Permissions",
+      "type": "object"
+    },
+    "PlatformCompatibility": {
+      "additionalProperties": false,
+      "properties": {
+        "minimum": {
+          "pattern": "^(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})$",
+          "title": "Minimum",
+          "type": "string"
+        },
+        "maximumExclusive": {
+          "pattern": "^(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})$",
+          "title": "Maximumexclusive",
+          "type": "string"
+        }
+      },
+      "required": [
+        "minimum",
+        "maximumExclusive"
+      ],
+      "title": "PlatformCompatibility",
+      "type": "object"
+    },
+    "Runtime": {
+      "title": "Runtime",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "declarative"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "entry"
+          ],
+          "properties": {
+            "type": {
+              "const": "sandbox"
+            },
+            "entry": {
+              "type": "string",
+              "maxLength": 180,
+              "pattern": "^app/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.js$"
+            },
+            "styles": {
+              "type": "string",
+              "maxLength": 180,
+              "pattern": "^app/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.css$"
+            }
+          }
+        }
+      ]
+    },
+    "Storage": {
+      "additionalProperties": false,
+      "properties": {
+        "collections": {
+          "items": {
+            "$ref": "#/$defs/Collection"
+          },
+          "maxItems": 16,
+          "title": "Collections",
+          "type": "array"
+        }
+      },
+      "required": [
+        "collections"
+      ],
+      "title": "Storage",
+      "type": "object"
+    },
+    "ToolContribution": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 80,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 400,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "operation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolOperation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description"
+      ],
+      "title": "ToolContribution",
+      "type": "object"
+    },
+    "ToolOperation": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "storage.count",
+          "title": "Type",
+          "type": "string"
+        },
+        "collection": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Collection",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "collection"
+      ],
+      "title": "ToolOperation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "manifestVersion": {
+      "const": 1,
+      "title": "Manifestversion",
+      "type": "integer"
+    },
+    "id": {
+      "maxLength": 81,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "publisher": {
+      "maxLength": 40,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Publisher",
+      "type": "string"
+    },
+    "namespace": {
+      "maxLength": 40,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "title": "Namespace",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 80,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Name",
+      "type": "string"
+    },
+    "description": {
+      "maxLength": 400,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Description",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})\\.(?:0|[1-9][0-9]{0,8})$",
+      "title": "Version",
+      "type": "string"
+    },
+    "platformApi": {
+      "$ref": "#/$defs/PlatformCompatibility"
+    },
+    "modules": {
+      "items": {
+        "$ref": "#/$defs/Contribution"
+      },
+      "maxItems": 16,
+      "title": "Modules",
+      "type": "array"
+    },
+    "tools": {
+      "items": {
+        "$ref": "#/$defs/ToolContribution"
+      },
+      "maxItems": 16,
+      "title": "Tools",
+      "type": "array"
+    },
+    "elements": {
+      "items": {
+        "$ref": "#/$defs/ElementProvider"
+      },
+      "maxItems": 8,
+      "title": "Elements",
+      "type": "array"
+    },
+    "knowledgeProviders": {
+      "items": {
+        "$ref": "#/$defs/KnowledgeProvider"
+      },
+      "maxItems": 16,
+      "title": "Knowledgeproviders",
+      "type": "array"
+    },
+    "permissions": {
+      "$ref": "#/$defs/Permissions"
+    },
+    "runtime": {
+      "$ref": "#/$defs/Runtime"
+    },
+    "storage": {
+      "$ref": "#/$defs/Storage"
+    }
+  },
+  "required": [
+    "manifestVersion",
+    "id",
+    "publisher",
+    "namespace",
+    "name",
+    "description",
+    "version",
+    "platformApi",
+    "modules",
+    "permissions",
+    "runtime",
+    "storage"
+  ],
+  "title": "VOID application manifest v1",
+  "type": "object",
+  "$id": "https://unpkg.com/@void-platform/manifest/schema/manifest.schema.json"
+}
