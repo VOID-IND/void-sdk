@@ -23,7 +23,9 @@ These packages are published together under one version:
 4. **GitHub Actions:** under Settings → Actions → General → Workflow permissions, allow GitHub Actions to create pull
    requests. The release workflow opens a "Version packages" PR.
 
-## First release
+## First release (done: 0.1.0 on 15 December 2026)
+
+Kept for reference when bootstrapping a new package or a fresh npm org.
 
 From a clean checkout of `main`:
 
@@ -50,6 +52,20 @@ Verify from an empty folder:
 npm create void-app@latest smoke -- --yes --namespace acme
 cd smoke && npm install && npx void validate && npm test && npx void build
 ```
+
+## Staging versions
+
+A test publish left a `0.0.0-stage` version on each package. `latest` points at 0.1.0. To hide the stage versions:
+
+```sh
+for p in create-void-app @void-platform/manifest @void-platform/sdk @void-platform/testing @void-platform/cli; do
+  npm deprecate "$p@0.0.0-stage" "Staging build, use latest"
+done
+```
+
+## CI workflow
+
+`.github/workflows/ci.yml` runs `pnpm check` on Linux, macOS and Windows with Node 20 and 22. Pushing workflow files requires a GitHub token with the `workflow` scope. Without it, add the file through the GitHub web UI.
 
 ## Later releases
 

@@ -1,5 +1,7 @@
 # VOID SDK
 
+[![npm](https://img.shields.io/npm/v/create-void-app?label=create-void-app)](https://www.npmjs.com/package/create-void-app) [![npm](https://img.shields.io/npm/v/@void-platform/cli?label=%40void-platform%2Fcli)](https://www.npmjs.com/package/@void-platform/cli)
+
 Build apps that run inside [VOID](https://void-eua6-ten.vercel.app). Write them in React, Vue, Svelte or plain
 TypeScript, preview them locally with hot reload, test them in your real workspace, and submit them to Market.
 
