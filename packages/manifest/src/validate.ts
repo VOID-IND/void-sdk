@@ -330,6 +330,10 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
     }
   });
   unique(c, "/tools", tools.filter(isObject).map((x) => String(x.id)), "Tool");
+  // Core requires scopes and declarations to match in both directions.
+  if (tools.length === 0 && scopes.has("tools:discover")) c.error("/permissions/scopes", "tools:discover requires at least one tool.");
+  const operations = tools.filter((t) => isObject(t) && t.operation != null).length;
+  if (operations === 0 && scopes.has("tools:invoke")) c.error("/permissions/scopes", "tools:invoke requires a tool with an operation.");
 
   // Knowledge providers
   const providers = list(c, "/knowledgeProviders", m.knowledgeProviders, 16);
@@ -360,6 +364,9 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
     }
   });
   unique(c, "/knowledgeProviders", providers.filter(isObject).map((x) => String(x.id)), "Knowledge provider");
+  if (providers.length === 0 && scopes.has("knowledge:read")) c.error("/permissions/scopes", "knowledge:read requires a knowledge provider.");
+  const retrievals = providers.filter((p) => isObject(p) && p.retrieval != null).length;
+  if (retrievals === 0 && scopes.has("intelligence:read")) c.error("/permissions/scopes", "intelligence:read requires a provider with retrieval.");
 
   // Elements (VEP v1)
   const elements = list(c, "/elements", m.elements, 8);
@@ -377,6 +384,15 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
     if (typeof item.titleField !== "string" || !FIELD.test(item.titleField)) c.error(`${p}/titleField`, "Use a valid record field name.");
     if (!scopes.has("storage:read")) c.error(p, "Elements require the storage:read scope.");
   });
+  const elementObjects = elements.filter(isObject);
+  unique(c, "/elements", elementObjects.map((e) => String(e.moduleId)), "Element module");
+  // One mapping per storage partition: Core partitions records by surface (workspace or project) and collection.
+  unique(c, "/elements", elementObjects.map((e) => `${moduleTypes.get(String(e.moduleId))}/${String(e.collection)}`), "Element partition (module type and collection)");
+  for (const [index, e] of elementObjects.entries()) {
+    if (moduleTypes.get(String(e.moduleId)) === "project.tab" && !scopes.has("projects:read")) {
+      c.error(`/elements/${index}`, "Elements on project tabs require the projects:read scope.");
+    }
+  }
   if (elements.length > 0 && !scopes.has("lattice:read")) c.error("/permissions/scopes", "Declaring elements requires the lattice:read scope.");
   if (elements.length === 0 && scopes.has("lattice:read")) c.error("/elements", "The lattice:read scope requires at least one element mapping.");
   if (elements.length === 0 && collections.size > 0) {

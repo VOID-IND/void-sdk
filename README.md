@@ -77,7 +77,7 @@ void build                # bundle src/ into app/ (commit app/)
 void build --check        # CI: fail if app/ is stale
 void validate             # manifest, schemas, files and limits
 void pack                 # create the .voidapp and print its SHA-256
-void login                # sign in (or set VOID_ACCESS_TOKEN)
+void login                # sign in (`--password-stdin` for CI, or set VOID_ACCESS_TOKEN)
 void submit               # submit the pushed commit for review
 void doctor               # diagnose your setup
 ```
@@ -94,8 +94,9 @@ void doctor               # diagnose your setup
 
 | Limit | Value |
 | --- | --- |
-| JavaScript bundle | 256 KiB minified |
-| Package | 512 KiB |
+| JavaScript bundle | 5 MiB minified |
+| CSS | 1 MiB |
+| Package (compressed `.voidapp`) | 4 MiB |
 | Record | 16 KiB |
 | Collections, modules, tools | 16 each |
 | Element mappings | 8 |
@@ -111,7 +112,8 @@ pnpm check      # typecheck, build and test every package
 Releases use [Changesets](https://github.com/changesets/changesets): run `pnpm changeset`, merge, then the release
 workflow publishes to npm with provenance.
 
-The host contract that VOID Core implements is in [docs/HOST_SPEC.md](docs/HOST_SPEC.md).
+The host contract that VOID Core implements is in [docs/HOST_SPEC.md](docs/HOST_SPEC.md). Release steps for
+maintainers are in [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
 ## License
 

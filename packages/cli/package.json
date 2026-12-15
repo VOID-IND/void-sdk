@@ -4,20 +4,38 @@
   "description": "The `void` command: create, develop, validate, pack and submit VOID apps.",
   "license": "MIT",
   "type": "module",
-  "bin": { "void": "./dist/cli.js" },
+  "bin": {
+    "void": "./dist/cli.js"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist"],
-  "engines": { "node": ">=20" },
-  "repository": { "type": "git", "url": "git+https://github.com/VOID-IND/void-sdk.git", "directory": "packages/cli" },
-  "publishConfig": { "access": "public", "provenance": true },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VOID-IND/void-sdk.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "dependencies": {
     "@void-platform/manifest": "workspace:^",
     "cac": "^6.7.14",
     "create-void-app": "workspace:^",
     "esbuild": "^0.25.0",
-    "fflate": "^0.8.2"
+    "fflate": "0.8.3"
   },
   "devDependencies": {
     "@void-platform/sdk": "workspace:^",

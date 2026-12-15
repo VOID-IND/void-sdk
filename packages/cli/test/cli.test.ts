@@ -128,3 +128,13 @@ describe("dev server", () => {
     expect(frameCsp("abc")).toContain("script-src 'nonce-abc'");
   });
 });
+
+describe("package format", () => {
+  it("deflates code app packages so large bundles fit the transfer limit", async () => {
+    const project = await loadProject(dir);
+    const big = new TextEncoder().encode(`export const x = ${JSON.stringify("a".repeat(3 * 1024 * 1024))};`);
+    const packed = await packProject(project, { "app/main.js": big });
+    expect(packed.artifact.byteLength).toBeLessThan(200 * 1024);
+    expect(new TextDecoder().decode(unzipSync(packed.artifact)["app/main.js"]).length).toBe(big.byteLength);
+  });
+});

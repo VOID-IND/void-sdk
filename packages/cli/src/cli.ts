@@ -178,9 +178,17 @@ cli
   .option("--api <url>", "VOID API URL", { default: DEFAULT_API_URL })
   .option("--web <url>", "VOID web URL", { default: DEFAULT_WEB_URL })
   .option("--email <email>", "Account email")
-  .action(async (flags: { api: string; web: string; email?: string }) => {
+  .option("--password-stdin", "Read the password from standard input (for scripts and CI)")
+  .action(async (flags: { api: string; web: string; email?: string; passwordStdin?: boolean }) => {
     const email = flags.email ?? (await ask("Email"));
-    const password = await askHidden("Password");
+    let password: string;
+    if (flags.passwordStdin) {
+      const chunks: Buffer[] = [];
+      for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+      password = Buffer.concat(chunks).toString("utf8").replace(/\r?\n$/, "");
+    } else {
+      password = await askHidden("Password");
+    }
     const credentials = await passwordLogin(flags.api, flags.web, email, password);
     await saveCredentials(credentials);
     log.ok(`Signed in as ${email}`);

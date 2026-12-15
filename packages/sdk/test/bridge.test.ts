@@ -108,7 +108,7 @@ describe("client-side guards", () => {
     const { app } = setup();
     const tasks = app.storage.collection("tasks");
     await expect(tasks.create({ body: "x".repeat(17 * 1024) })).rejects.toMatchObject({ code: "limit_exceeded" });
-    await expect(tasks.list({ limit: 11 })).rejects.toMatchObject({ code: "bad_request" });
+    await expect(tasks.list({ limit: 51 })).rejects.toMatchObject({ code: "bad_request" });
     await expect(tasks.list({ limit: 0 })).rejects.toMatchObject({ code: "bad_request" });
   });
 });

@@ -121,3 +121,22 @@ describe("text handling", () => {
     expect(result.errors[0]?.message).toContain("64 KiB");
   });
 });
+
+describe("rules shared with VOID Core", () => {
+  it("rejects scopes without the matching declaration", () => {
+    for (const scope of ["tools:discover", "tools:invoke", "knowledge:read", "intelligence:read"]) {
+      const result = validateManifest(sandbox({ permissions: { scopes: ["storage:read", "storage:write", "lattice:read", scope] } }));
+      expect(result.errors.map((e) => e.message).join(" ")).toContain(scope);
+    }
+  });
+
+  it("allows one element per module and per storage partition", () => {
+    const element = { version: 1, moduleId: "main", collection: "tasks", type: "task", primitive: "entity", titleField: "title" };
+    expect(validateManifest(sandbox({ elements: [element, { ...element, type: "other" }] })).ok).toBe(false);
+    const twoPages = sandbox({
+      modules: [{ id: "main", type: "workspace.page", title: "A" }, { id: "second", type: "workspace.page", title: "B" }],
+      elements: [element, { ...element, moduleId: "second" }],
+    });
+    expect(validateManifest(twoPages).errors.map((e) => e.message).join(" ")).toContain("partition");
+  });
+});

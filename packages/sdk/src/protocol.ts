@@ -31,7 +31,7 @@ export interface HostLimits {
   maxConcurrent: number;
 }
 
-export const DEFAULT_LIMITS: HostLimits = { maxRecordBytes: 16 * 1024, maxListLimit: 10, maxConcurrent: 4 };
+export const DEFAULT_LIMITS: HostLimits = { maxRecordBytes: 16 * 1024, maxListLimit: 50, maxConcurrent: 4 };
 
 export type Theme = "dark" | "light";
 

@@ -6,8 +6,11 @@ import type { Issue } from "@void-platform/manifest";
 import { CliError } from "./log.js";
 import { findEntry, type Project } from "./project.js";
 
-export const MAX_BUNDLE_BYTES = 256 * 1024;
-export const MAX_PACKAGE_BYTES = 512 * 1024;
+/** Limits enforced by VOID Core for code apps. Keep in sync with apps/api/src/services/app_artifact.py. */
+export const MAX_BUNDLE_BYTES = 5 * 1024 * 1024;
+export const MAX_STYLE_BYTES = 1024 * 1024;
+/** Compressed package ceiling. It keeps uploads under the 4.5 MB serverless request limit. */
+export const MAX_PACKAGE_BYTES = 4 * 1024 * 1024;
 
 export interface Bundle {
   js: Uint8Array;
@@ -97,9 +100,9 @@ function toResult(project: Project, outputs: Array<{ path: string; contents: Uin
   if (!js) return { errors: ["The build produced no JavaScript."], warnings };
   // Development builds are unminified and carry source maps, so only production output is held to the limit.
   if (enforceLimits && js.contents.byteLength > MAX_BUNDLE_BYTES) {
-    errors.push(`main.js is ${(js.contents.byteLength / 1024).toFixed(0)} KiB. The limit is ${MAX_BUNDLE_BYTES / 1024} KiB. Trim dependencies or lazy-load less.`);
+    errors.push(`main.js is ${(js.contents.byteLength / 1048576).toFixed(2)} MiB. The limit is ${MAX_BUNDLE_BYTES / 1048576} MiB. Trim dependencies.`);
   }
-  if (enforceLimits && css && css.contents.byteLength > MAX_BUNDLE_BYTES) errors.push(`main.css exceeds ${MAX_BUNDLE_BYTES / 1024} KiB.`);
+  if (enforceLimits && css && css.contents.byteLength > MAX_STYLE_BYTES) errors.push(`main.css exceeds ${MAX_STYLE_BYTES / 1048576} MiB.`);
   const runtime = project.manifest.runtime;
   const declaresStyles = runtime.type === "sandbox" && Boolean(runtime.styles);
   if (css && !declaresStyles) errors.push('Your code imports CSS, but the manifest has no "runtime.styles". Add "styles": "app/main.css".');

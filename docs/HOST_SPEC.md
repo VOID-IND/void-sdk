@@ -1,123 +1,161 @@
-# VOID host contract for sandbox apps (platform API 1.1)
+# VOID host contract for code apps (platform API 1.1)
 
-This document is the contract between `@void-platform/sdk` and any VOID host. VOID Core must implement it before
-sandbox apps can be installed or tested live. The local `void dev` harness implements the same contract and is the
-reference implementation (`packages/cli/src/dev.ts`, `packages/cli/src/harness/main.ts`, `packages/sdk/src/host.ts`).
+This document is the contract between `@void-platform/sdk` and every VOID host. It has two reference implementations:
 
-Status: **SDK side implemented. Core side not yet implemented.**
+- the local `void dev` harness: `packages/cli/src/dev.ts`, `packages/cli/src/harness/main.ts` and `packages/sdk/src/host.ts`
+- VOID Core: `apps/api/src/api/v1/app_runtime.py`, `apps/api/src/api/v1/dev_sessions.py`,
+  `apps/web/src/components/extensions/app-frame.tsx` and `app-bridge.ts`
 
-## 1. Manifest changes
+Status: **implemented in VOID Core behind `APP_RUNTIME_ENABLED` and `DEV_SESSIONS_ENABLED`** (Core ADR 0030).
 
-Core's manifest validator (`apps/api/src/schemas/extension_manifest.py`) must accept a second runtime:
+## 1. Manifest
+
+A code app uses manifest v1 with a second runtime type:
 
 ```json
+"platformApi": { "minimum": "1.1.0", "maximumExclusive": "2.0.0" },
 "runtime": { "type": "sandbox", "entry": "app/main.js", "styles": "app/main.css" }
 ```
 
-- `entry` is required and matches `^app/(segment/)*segment\.js$`. `styles` is optional and matches the same with `.css`.
-- For sandbox apps, `modules[]` items have no `entry`. Every module renders the same bundle, and the app reads
-  `context.module.id` to decide what to show.
-- `platformApi.minimum` must be at least `1.1.0`. Core advertises host version `1.1.0` once this ships.
-- Every other rule is unchanged: scopes, collections, `elements`, tools and knowledge providers.
-- `@void-platform/manifest` already enforces these rules, and its tests include Core's existing manifests.
+- `entry` is required and matches `^app/(segment/)*segment\.js$`. `styles` is optional and matches the same pattern with `.css`.
+- Modules of a code app have no `entry`. Every module renders the same bundle, and the app reads `context.module` to
+  choose a view. Declarative modules still require `entry`.
+- `platformApi.minimum` must be at least `1.1.0`, so hosts older than 1.1.0 reject code apps through the normal
+  compatibility check.
+- All other rules are unchanged, and `@void-platform/manifest` enforces the same ones as Core:
+  - Scopes and declarations must match in both directions.
+  - Each module may have one element mapping, and each storage partition may have one.
+  - Reserved namespaces are refused.
+  - The manifest is at most 64 KiB, with no duplicate keys and no unknown fields.
 
-## 2. Artifact changes
+## 2. Package (`.voidapp`)
 
-`apps/api/src/services/app_artifact.py` must accept the `app/*.js` and `app/*.css` members a sandbox manifest
-declares. The existing limits stay the same: 256 KiB per member, 512 KiB per archive, 2 MiB expanded, 33 members.
-The CLI enforces the same limits. JS and CSS members must be UTF-8 text, and Core must not parse them as JSON.
+| Limit | Value |
+| --- | --- |
+| `app/*.js` | 5 MiB uncompressed |
+| `app/*.css` | 1 MiB uncompressed |
+| JSON members (schemas) | 256 KiB each |
+| Compressed package | 4 MiB, which keeps transfers under the 4.5 MB serverless body limit |
+| Expanded package | 8 MiB |
+
+- The members are exactly `manifest.json`, the declared schemas, and the runtime entry and styles. Nothing else may
+  be included.
+- The ZIP is deterministic. It has `manifest.json` first, then the other members sorted, a fixed 1980-01-01
+  timestamp, and deflate level 9 from `fflate@0.8.3`.
+- `void pack` and Core's GitHub build worker produce byte-identical archives, so the SHA-256 printed locally is the
+  one a reviewer approves. Core's test `test_server_build_matches_void_pack_byte_for_byte` checks this.
+- Declarative packages stay stored without compression, which keeps their existing digests unchanged.
+- JS and CSS members must be non-empty UTF-8 text without NUL characters.
 
 ## 3. Frame
 
-Core mounts each sandbox module in its own iframe:
+Core and `void dev` mount each module in its own frame:
 
 ```html
-<iframe sandbox="allow-scripts allow-forms" srcdoc="..."></iframe>
+<iframe sandbox="allow-scripts allow-forms" srcdoc="…"></iframe>
 ```
 
-- Do **not** add `allow-same-origin`. The frame must have an opaque origin (`self.origin === "null"`).
-- `allow-forms` is required. Without it, Chrome never fires `submit` events. `form-action 'none'` keeps forms local.
-- Serve the document with this CSP. Use a meta tag when using `srcdoc`, or a header when serving from a URL:
+- Never add `allow-same-origin`. The frame must have an opaque origin (`self.origin === "null"`).
+- `allow-forms` is required, because Chrome never fires `submit` events without it. The CSP's `form-action 'none'`
+  keeps forms local.
+- The CSP is delivered as a `<meta>` tag in `srcdoc`, or as a header by `void dev`:
+  ```
+  default-src 'none'; script-src 'nonce-…'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:;
+  connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'
+  ```
+- The document contains, in order:
+  - `THEME_CSS`;
+  - the app stylesheet;
+  - `<div id="root"></div>`;
+  - the bundle, as one nonced `<script type="module">`.
 
-```
-default-src 'none'; script-src 'nonce-<random>'; style-src 'unsafe-inline'; img-src data: blob:;
-font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'
-```
-
-- Document layout: Core's theme CSS (`THEME_CSS` exported by `@void-platform/sdk/host`), the app's stylesheet,
-  `<div id="root"></div>`, then the app bundle as one `<script type="module" nonce>`. Escape `</script` and `<!--` in
-  inline content (see `frameDocument` in `packages/cli/src/dev.ts`).
-- The bundle comes from the verified, unrevoked artifact pinned by the installation. Never load it from the
-  publisher's servers.
+  `</script` and `<!--` are escaped.
+- Before running anything, Core downloads the exact package and checks its SHA-256 against the reviewed digest. It
+  then unzips the package in the browser and reads `runtime.entry` from the verified manifest inside it.
 
 ## 4. Bridge protocol v1
 
-Types live in `packages/sdk/src/protocol.ts`. Core should import `hostApp` / `serveHost` from
-`@void-platform/sdk/host` rather than reimplement them.
+The types are in `packages/sdk/src/protocol.ts`.
 
 1. The app posts `{type:"void-ready", protocol:1}` to its parent.
-2. The host checks that `event.source` is that frame's `contentWindow`, then posts
-   `{type:"void-init", protocol:1, context}` with one transferred `MessagePort`. After that, all traffic uses the port.
-3. The app sends `{type:"request", id, method, params}`. The host replies with
-   `{type:"response", id, ok:true, value}` or `{type:"response", id, ok:false, error:{code, message}}`.
+2. The host checks that `event.source` is that frame. It then posts `{type:"void-init", protocol:1, context}` with
+   one transferred `MessagePort`. All later traffic uses that port.
+3. The app sends requests of the form `{type:"request", id, method, params}`. The host answers with
+   `{type:"response", id, ok, value | error:{code, message}}`.
 4. The host pushes `{type:"event", name, payload}` for `theme`, `context`, `records-changed` and `visibility`.
 
-The methods are `storage.list|get|create|replace|remove` (each takes `collection`), `ui.setTitle` and `ui.toast`.
+The methods are:
 
-Context fields are `app`, `module`, `workspaceId`, `projectId`, `canWrite`, `theme`, `locale`, `dev` and `limits`
-(`maxRecordBytes` 16384, `maxListLimit` 10, `maxConcurrent` 4).
+- `storage.list`, `storage.get`, `storage.create`, `storage.replace` and `storage.remove`, each with a `collection`;
+- `ui.setTitle`;
+- `ui.toast`.
 
-### Host obligations
+The context fields are `app`, `module`, `workspaceId`, `projectId`, `canWrite`, `theme`, `locale`, `dev` and `limits`
+(`maxRecordBytes` 16384, `maxListLimit` 50, `maxConcurrent` 4).
 
-- The **API** must recheck every storage call: CapBAC on the workspace or project, an active installation, consented
-  scopes, the pinned artifact, a matching installation revision, and that the collection is declared in the
-  manifest. The frame's checks are a convenience, not security.
-- Storage partition: `ui:<module-id>` for workspace pages and `ui:<module-id>:project:<uuid>` for project tabs, so
-  element mappings resolve per module.
-- Never forward the user's access token into the frame. Error messages sent to the app must not include
-  server internals. `serveHost` already maps unknown errors to `internal`.
-- On revocation, disable or a revision change, dispose the port and unmount the frame.
-- Emit `records-changed` when the same collection changes in another tab or in Lattice.
-- Hidden dashboard tabs keep their frames mounted. Emit `visibility` when a tab is shown or hidden.
+Core keeps a vendored copy of the host side in `apps/web/src/components/extensions/app-bridge.ts`.
+`apps/web/scripts/test-app-bridge.mjs` fails when that copy drifts from this repository.
 
-## 5. Dev sessions (live testing before review)
+## 5. Storage and Lattice
 
-`void dev --live` and `void submit` call these endpoints with the developer's normal bearer token. They are
-implemented client-side in `packages/cli/src/live.ts` and `submit.ts`.
+- Code apps store records in the installation's extension storage. They use the same partitions as Core-hosted
+  boards: `workspace` for `workspace.page` modules and `project:<uuid>` for `project.tab` modules.
+- Lattice, Intelligence retrieval, tools and quotas therefore treat code apps exactly like declarative apps. An
+  `elements` entry is all it takes for records to appear in Lattice.
+- Every call is pinned to the installation revision. The API rechecks the following on every call:
+  - CapBAC on the surface. Workspace pages need workspace settings, and project tabs need project read, or project
+    update for writes.
+  - The installation is active.
+  - The consented scopes cover the call.
+  - The artifact is unrevoked.
+  - The collection is declared.
+  - The record satisfies the collection schema.
+- The frame probes `HEAD …/app` every 5 seconds and unmounts on 404 or 409, which happens after revocation, disable
+  or an update.
+
+Routes, under `/api/v1/extension-host/workspaces/{ws}/modules/{installation}/{module}/app`, all take `?revision=` and
+an optional `&project_id=`:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| HEAD | `` | Liveness probe |
+| GET | `/package` | Exact package bytes, with `ETag` and `X-Artifact-SHA256` |
+| GET, POST | `/collections/{c}/records` | List (`after`, `limit` ≤ 50) and create |
+| GET, PUT, DELETE | `/collections/{c}/records/{id}` | Read, replace and delete |
+
+## 6. Dev sessions (`void dev --live`)
+
+A dev session runs an unreviewed build in one workspace, for its creator only. It never becomes an installation. It
+is absent from Market, My Apps, Lattice, Intelligence, tools and other members' views, and its records live in a
+separate table.
 
 | Method | Path | Body | Result |
 | --- | --- | --- | --- |
-| POST | `/api/v1/dev-sessions` | `{workspace_id, manifest}` | `{id, revision, path}` |
-| PUT | `/api/v1/dev-sessions/{id}/bundle` | `.voidapp` ZIP, header `X-Artifact-SHA256` | `{revision}` |
+| POST | `/api/v1/dev-sessions` | `{workspace_id, manifest}` | `{id, revision, path}`. Re-running reuses the session |
+| PUT | `/api/v1/dev-sessions/{id}/bundle` | `.voidapp`, header `X-Artifact-SHA256` | `{revision, artifact_digest}` |
+| GET | `/api/v1/dev-sessions[/{id}]` | none | Session view, including `needs_consent` |
+| POST | `/api/v1/dev-sessions/{id}/consent` | `{approved_scopes}` | Must equal the current build's scopes |
+| GET | `/api/v1/dev-sessions/{id}/package` | none | Bytes of the current build |
+| * | `/api/v1/dev-sessions/{id}/modules/{m}/collections/{c}/records[/{rid}]` | JSON | Dev-only records |
 | DELETE | `/api/v1/dev-sessions/{id}` | none | 204 |
 
-Rules for Core:
+Rules:
 
-- Gate the endpoints behind a `DEV_SESSIONS_ENABLED` setting. Return 404 when it is disabled; the CLI prints a clear
-  message.
-- The caller must be a verified developer (developer opt-in) and a member of the workspace. A session is visible
-  **only to its creator**. No other member sees it in navigation, Lattice, Intelligence, tools or Market.
-- The manifest goes through the same validator. The bundle goes through the same artifact verification, and its
-  SHA-256 must match the header.
-- The first open in the web app shows the normal consent screen with a "Development build, not reviewed" label.
-  Consent is stored per session. A bundle that requests new scopes requires consent again.
-- Each PUT increments `revision` and emits an event so the open frame reloads. The CLI sends at most one upload at
-  a time.
-- Sessions use their own storage partition, which is deleted with the session. They expire after 24 hours without
-  an upload. Limit each developer to 3 active sessions and 120 uploads per hour.
-- `path` is the web route that opens the session, for example `/dashboard/apps/dev/{id}`.
-- Record element mappings so the developer can check Lattice integration. Show dev records in the developer's own
-  Lattice view only, marked as development records.
+- **Who:** a verified standard account with developer access (when central marketplace review is on) and workspace
+  settings capability.
+- **Verification:** the same package verification as a release.
+- **Consent:** the developer approves the scopes in VOID. If a later build asks for new scopes, data access pauses
+  until they approve again.
+- **Limits:** 3 active sessions per developer, 120 uploads per hour, 1000 records, and a 24-hour expiry that each
+  upload refreshes.
+- **Updates:** the web page polls every 2 seconds and remounts the frame on a new revision.
 
-## 6. Submission
+## 7. Publishing and updates
 
-`void submit` uses the existing Developer Portal routes:
+`void submit` uses the existing Developer Portal. By default, VOID builds the pushed commit; `--upload` uploads the
+local `.voidapp` instead. The flow is:
 
-- `GET /app-registry/publishers`
-- `GET /developer-portal/publishers/{id}/repositories`
-- `POST .../repositories/{link}/builds` (the default)
-- `POST .../repositories/{link}/submissions` (with `--upload`)
-
-The Core build worker currently runs the old VDK packer. For sandbox apps it must package the committed `app/`
-output byte-for-byte, the same way `void pack` does, so the reviewed digest matches the developer's local
-`void pack` output. `void build --check` in the template's CI keeps `app/` current.
+1. VOID Control reviews and publishes the exact digest.
+2. Workspaces install it with the normal consent screen.
+3. A new release follows the normal update flow. Records carry over. Scope escalation requires fresh approval, and
+   the old revision stops working at once.
