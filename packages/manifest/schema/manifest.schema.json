@@ -1,9 +1,78 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "ActionDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "action.v1",
+          "title": "Type",
+          "type": "string"
+        },
+        "moduleId": {
+          "maxLength": 40,
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "title": "Moduleid",
+          "type": "string"
+        },
+        "collections": {
+          "items": {
+            "maxLength": 40,
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Collections",
+          "type": "array"
+        },
+        "allow": {
+          "items": {
+            "enum": [
+              "get",
+              "query",
+              "create",
+              "replace",
+              "remove"
+            ],
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "title": "Allow",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "moduleId",
+        "collections",
+        "allow"
+      ],
+      "title": "ActionDefinition",
+      "type": "object"
+    },
     "Collection": {
       "additionalProperties": false,
       "properties": {
+        "indexes": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+                "type": "string"
+              },
+              "maxItems": 8,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Indexes"
+        },
         "name": {
           "maxLength": 40,
           "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
@@ -122,10 +191,18 @@
           "type": "string"
         },
         "entry": {
-          "maxLength": 180,
-          "pattern": "^ui/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.json$",
-          "title": "Entry",
-          "type": "string"
+          "anyOf": [
+            {
+              "maxLength": 180,
+              "pattern": "^ui/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.json$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entry"
         }
       },
       "required": [
@@ -136,9 +213,73 @@
       "title": "Contribution",
       "type": "object"
     },
+    "DeclarativeRuntime": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "declarative",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "DeclarativeRuntime",
+      "type": "object"
+    },
     "ElementProvider": {
       "additionalProperties": false,
       "properties": {
+        "publishedField": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publishedfield"
+        },
+        "parentCollection": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parentcollection"
+        },
+        "ports": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "references_task",
+                  "references_competition",
+                  "references_calendar",
+                  "references_record"
+                ],
+                "type": "string"
+              },
+              "maxItems": 4,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ports"
+        },
         "version": {
           "const": 1,
           "title": "Version",
@@ -187,6 +328,29 @@
         "titleField"
       ],
       "title": "ElementProvider",
+      "type": "object"
+    },
+    "InstallationQuota": {
+      "additionalProperties": false,
+      "properties": {
+        "records": {
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Records",
+          "type": "integer"
+        },
+        "bytes": {
+          "maximum": 67108864,
+          "minimum": 16384,
+          "title": "Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "records",
+        "bytes"
+      ],
+      "title": "InstallationQuota",
       "type": "object"
     },
     "KnowledgeProvider": {
@@ -245,11 +409,15 @@
               "tools:invoke",
               "knowledge:read",
               "intelligence:read",
-              "lattice:read"
+              "lattice:read",
+              "actions:invoke",
+              "lattice:inspect",
+              "lattice:write",
+              "user:read"
             ],
             "type": "string"
           },
-          "maxItems": 8,
+          "maxItems": 13,
           "title": "Scopes",
           "type": "array",
           "uniqueItems": true
@@ -282,49 +450,57 @@
       "title": "PlatformCompatibility",
       "type": "object"
     },
-    "Runtime": {
-      "title": "Runtime",
-      "oneOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "type"
-          ],
-          "properties": {
-            "type": {
-              "const": "declarative"
-            }
-          }
+    "SandboxRuntime": {
+      "additionalProperties": false,
+      "description": "A publisher-built browser bundle that Core runs in an isolated, network-less frame.",
+      "properties": {
+        "type": {
+          "const": "sandbox",
+          "title": "Type",
+          "type": "string"
         },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "type",
-            "entry"
-          ],
-          "properties": {
-            "type": {
-              "const": "sandbox"
-            },
-            "entry": {
-              "type": "string",
+        "entry": {
+          "maxLength": 180,
+          "pattern": "^app/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.js$",
+          "title": "Entry",
+          "type": "string"
+        },
+        "styles": {
+          "anyOf": [
+            {
               "maxLength": 180,
-              "pattern": "^app/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.js$"
+              "pattern": "^app/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.css$",
+              "type": "string"
             },
-            "styles": {
-              "type": "string",
-              "maxLength": 180,
-              "pattern": "^app/(?:[a-z0-9]+(?:[-_][a-z0-9]+)*/)*[a-z0-9]+(?:[-_][a-z0-9]+)*\\.css$"
+            {
+              "type": "null"
             }
-          }
+          ],
+          "default": null,
+          "title": "Styles"
         }
-      ]
+      },
+      "required": [
+        "type",
+        "entry"
+      ],
+      "title": "SandboxRuntime",
+      "type": "object"
     },
     "Storage": {
       "additionalProperties": false,
       "properties": {
+        "quota": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstallationQuota"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "collections": {
           "items": {
             "$ref": "#/$defs/Collection"
@@ -369,10 +545,14 @@
               "$ref": "#/$defs/ToolOperation"
             },
             {
+              "$ref": "#/$defs/ActionDefinition"
+            },
+            {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "title": "Operation"
         }
       },
       "required": [
@@ -408,9 +588,6 @@
   },
   "additionalProperties": false,
   "properties": {
-    "$schema": {
-      "type": "string"
-    },
     "manifestVersion": {
       "const": 1,
       "title": "Manifestversion",
@@ -492,7 +669,22 @@
       "$ref": "#/$defs/Permissions"
     },
     "runtime": {
-      "$ref": "#/$defs/Runtime"
+      "discriminator": {
+        "mapping": {
+          "declarative": "#/$defs/DeclarativeRuntime",
+          "sandbox": "#/$defs/SandboxRuntime"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/DeclarativeRuntime"
+        },
+        {
+          "$ref": "#/$defs/SandboxRuntime"
+        }
+      ],
+      "title": "Runtime"
     },
     "storage": {
       "$ref": "#/$defs/Storage"
@@ -512,7 +704,6 @@
     "runtime",
     "storage"
   ],
-  "title": "VOID application manifest v1",
-  "type": "object",
-  "$id": "https://unpkg.com/@void-platform/manifest/schema/manifest.schema.json"
+  "title": "ExtensionManifest",
+  "type": "object"
 }

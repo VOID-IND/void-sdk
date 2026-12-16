@@ -248,7 +248,7 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
     c.error("/permissions", "Expected a permissions object.");
   } else {
     exactKeys(c, "/permissions", m.permissions, ["scopes"]);
-    const raw = list(c, "/permissions/scopes", m.permissions.scopes, 8);
+    const raw = list(c, "/permissions/scopes", m.permissions.scopes, SCOPES.length);
     raw.forEach((scope, index) => {
       if (typeof scope !== "string" || !(SCOPES as readonly string[]).includes(scope)) {
         c.error(`/permissions/scopes/${index}`, `Unknown scope. Use one of: ${SCOPES.join(", ")}.`);
@@ -258,17 +258,31 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
     });
   }
 
-  // Storage
+  const v2 = !!minApi && compareVersions(minApi,"1.2.0") >= 0;
+  if ((scopes.has("user:read") || scopes.has("lattice:inspect")) && !(v2 && sandbox)) c.error("/permissions","Requires a 1.2 sandbox.");
+  if (scopes.has("lattice:inspect") && !scopes.has("lattice:read")) c.error("/permissions","Inspection requires lattice:read.");
+  if (scopes.has("lattice:write") && !(scopes.has("lattice:inspect") && scopes.has("storage:write"))) c.error("/permissions","Edits require inspection and storage:write.");
   const collections = new Set<string>();
   if (!isObject(m.storage)) {
     c.error("/storage", "Expected a storage object.");
   } else {
-    exactKeys(c, "/storage", m.storage, ["collections"]);
+    exactKeys(c, "/storage", m.storage, ["collections"], ["quota"]);
+    const q = m.storage.quota;
+    if (q != null) {
+      if (!v2 || !isObject(q) || typeof q.records !== "number" || !Number.isInteger(q.records) || q.records < 1 || q.records > 10000 ||
+          typeof q.bytes !== "number" || !Number.isInteger(q.bytes) || q.bytes < 16384 || q.bytes > 67108864) c.error("/storage/quota","Invalid 1.2 quota.");
+      else exactKeys(c,"/storage/quota",q,["records","bytes"]);
+    }
     const raw = list(c, "/storage/collections", m.storage.collections, 16);
     raw.forEach((item, index) => {
       const p = `/storage/collections/${index}`;
       if (!isObject(item)) return c.error(p, "Expected an object.");
-      exactKeys(c, p, item, ["name", "schemaPath", "schemaVersion"]);
+      exactKeys(c, p, item, ["name", "schemaPath", "schemaVersion"], ["indexes"]);
+      if (item.indexes != null) {
+        const fields = list(c,p+"/indexes",item.indexes,8);
+        if (!v2 || !fields.length || fields.some(x => typeof x !== "string" || !FIELD.test(x))) c.error(p,"Invalid 1.2 index.");
+        unique(c,p,fields.map(String),"Index");
+      }
       if (identifier(c, `${p}/name`, item.name)) collections.add(item.name as string);
       if (typeof item.schemaPath !== "string" || item.schemaPath.length > 180 || !SCHEMA_PATH.test(item.schemaPath)) {
         c.error(`${p}/schemaPath`, 'Use a lowercase path such as "schemas/note.json".');
@@ -307,6 +321,7 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
   });
   unique(c, "/modules", modules.filter(isObject).map((x) => String(x.id)), "Module");
 
+  let actions = false;
   // Tools
   const tools = list(c, "/tools", m.tools, 16);
   tools.forEach((item, index) => {
@@ -319,10 +334,23 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
     if (!scopes.has("tools:discover")) c.error(p, "Tools require the tools:discover scope.");
     if (item.operation != null) {
       if (!isObject(item.operation)) return c.error(`${p}/operation`, "Expected an object.");
+      if (item.operation.type === "action.v1") {
+        actions = true;
+        const op = item.operation;
+        exactKeys(c,p,op,["type","moduleId","collections","allow"]);
+        const names = list(c,p,op.collections,8), allow = list(c,p,op.allow,5);
+        unique(c,p,names.map(String),"Action collection");
+        unique(c,p,allow.map(String),"Action primitive");
+        if (!v2 || !sandbox || typeof op.moduleId !== "string" || !moduleIds.has(op.moduleId) ||
+            !names.length || !allow.length || names.some(n => typeof n !== "string" || !collections.has(n)) ||
+            allow.some(a => typeof a !== "string" || !["get","query","create","replace","remove"].includes(a) ||
+              (!["get","query"].includes(a) && !scopes.has("storage:write")))) c.error(p,"Invalid 1.2 action or missing write consent.");
+      } else {
       exactKeys(c, `${p}/operation`, item.operation, ["type", "collection"]);
       if (item.operation.type !== "storage.count") c.error(`${p}/operation/type`, 'Only "storage.count" is supported.');
       if (typeof item.operation.collection !== "string" || !collections.has(item.operation.collection)) {
         c.error(`${p}/operation/collection`, "Reference a collection declared in storage.collections.");
+      }
       }
       for (const needed of ["tools:invoke", "storage:read"]) {
         if (!scopes.has(needed)) c.error(`${p}/operation`, `Tool operations require the ${needed} scope.`);
@@ -335,6 +363,7 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
   const operations = tools.filter((t) => isObject(t) && t.operation != null).length;
   if (operations === 0 && scopes.has("tools:invoke")) c.error("/permissions/scopes", "tools:invoke requires a tool with an operation.");
 
+  if (actions !== scopes.has("actions:invoke")) c.error("/tools","Actions require matching actions:invoke consent.");
   // Knowledge providers
   const providers = list(c, "/knowledgeProviders", m.knowledgeProviders, 16);
   providers.forEach((item, index) => {
@@ -373,7 +402,16 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
   elements.forEach((item, index) => {
     const p = `/elements/${index}`;
     if (!isObject(item)) return c.error(p, "Expected an object.");
-    exactKeys(c, p, item, ["version", "moduleId", "collection", "type", "primitive", "titleField"]);
+    exactKeys(c, p, item, ["version", "moduleId", "collection", "type", "primitive", "titleField"],["parentCollection","publishedField","ports"]);
+    if ((item.publishedField != null || item.ports != null || item.parentCollection != null) && !(sandbox && v2)) c.error(p,"Requires a 1.2 sandbox.");
+    if (item.publishedField != null && (typeof item.publishedField !== "string" || !FIELD.test(item.publishedField))) c.error(p,"Invalid publication flag.");
+    if (item.parentCollection != null && (!item.publishedField || !elements.some(e => isObject(e) && e.moduleId===item.moduleId &&
+        e.collection===item.parentCollection && !e.publishedField && !e.parentCollection))) c.error(p,"Invalid parent.");
+    if (item.ports != null) {
+      const ports = list(c,p,item.ports,4);
+      unique(c,p,ports.map(String),"Port");
+      if (ports.some(x=>typeof x !== "string" || !["references_record","references_task","references_calendar","references_competition"].includes(x))) c.error(p,"Invalid port.");
+    }
     if (item.version !== 1) c.error(`${p}/version`, "Only version 1 is supported.");
     if (typeof item.moduleId !== "string" || !moduleIds.has(item.moduleId)) c.error(`${p}/moduleId`, "Reference a declared module.");
     if (typeof item.collection !== "string" || !collections.has(item.collection)) c.error(`${p}/collection`, "Reference a declared collection.");
@@ -385,7 +423,7 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
     if (!scopes.has("storage:read")) c.error(p, "Elements require the storage:read scope.");
   });
   const elementObjects = elements.filter(isObject);
-  unique(c, "/elements", elementObjects.map((e) => String(e.moduleId)), "Element module");
+  if (!sandbox || !v2) unique(c, "/elements", elementObjects.map((e) => String(e.moduleId)), "Element module");
   // One mapping per storage partition: Core partitions records by surface (workspace or project) and collection.
   unique(c, "/elements", elementObjects.map((e) => `${moduleTypes.get(String(e.moduleId))}/${String(e.collection)}`), "Element partition (module type and collection)");
   for (const [index, e] of elementObjects.entries()) {

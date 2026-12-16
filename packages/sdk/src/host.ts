@@ -21,6 +21,7 @@ export interface HostEndpoint {
 }
 
 const METHODS = new Set<string>([
+  "storage.command", "host.graph", "host.preferences", "host.download", "host.confirm",
   "storage.list", "storage.get", "storage.create", "storage.replace", "storage.remove", "ui.setTitle", "ui.toast",
 ]);
 

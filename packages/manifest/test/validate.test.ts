@@ -140,3 +140,19 @@ describe("rules shared with VOID Core", () => {
     expect(validateManifest(twoPages).errors.map((e) => e.message).join(" ")).toContain("partition");
   });
 });
+
+it("checks 1.2 consent, quotas, indexes and child mappings",()=>{
+  const base=sandbox();
+  const m=sandbox({
+    platformApi:{minimum:"1.2.0",maximumExclusive:"2.0.0"},
+    permissions:{scopes:[...base.permissions.scopes,"tools:discover","tools:invoke","actions:invoke","lattice:inspect","lattice:write","user:read"]},
+    tools:[{id:"save",title:"Save",description:"Save tasks.",operation:{type:"action.v1",moduleId:"main",collections:["tasks"],allow:["replace"]}}],
+    storage:{quota:{records:4000,bytes:8000000},collections:[{...base.storage.collections[0],indexes:["done"]},
+      {name:"children",schemaPath:"schemas/children.json",schemaVersion:1}]},
+    elements:[...base.elements,{...base.elements[0],type:"child",collection:"children",publishedField:"show",parentCollection:"tasks",ports:["references_record"]}]
+  });
+  expect(validateManifest(m).errors).toEqual([]);
+  expect(validateManifest({...m,permissions:base.permissions}).ok).toBe(false);
+  expect(validateManifest({...m,platformApi:base.platformApi}).ok).toBe(false);
+  expect(validateManifest({...m,storage:{...m.storage,quota:{records:10001,bytes:16384}}}).ok).toBe(false);
+});

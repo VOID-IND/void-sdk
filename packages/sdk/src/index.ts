@@ -3,6 +3,7 @@ export {
   DEFAULT_LIMITS,
   PROTOCOL_VERSION,
   VoidError,
+  type Batch, type BatchResult, type Mutation, type Query, type Quota, type Slot, type Port, type GraphRequest,
   type AppContext,
   type ErrorCode,
   type EventName,

@@ -1,6 +1,6 @@
 {
   "name": "@void-platform/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Client SDK for apps running inside VOID: storage, context and UI bridge, with React bindings.",
   "license": "MIT",
   "type": "module",

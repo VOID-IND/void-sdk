@@ -36,3 +36,12 @@ describe("record validation", () => {
     expect(validateRecord({ type: "object" }, { a: "x".repeat(17000) })[0]).toContain("16 KiB");
   });
 });
+
+it("validates extended constraints and the escaped storage budget",()=>{
+  const schema={type:"object",properties:{ids:{type:"array",uniqueItems:true,maxItems:6,
+    items:{type:"integer",multipleOf:2,exclusiveMinimum:0}}}};
+  expect(checkCollectionSchema(schema)).toEqual([]);
+  expect(validateRecord(schema,{ids:[2,4]})).toEqual([]);
+  for (const ids of [[0],[2,2],[3]]) expect(validateRecord(schema,{ids})).not.toEqual([]);
+  expect(validateRecord(schema,{title:"🪐".repeat(1500)})).not.toEqual([]);
+});

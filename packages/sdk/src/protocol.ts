@@ -11,6 +11,7 @@ export type JsonObject = { [key: string]: Json };
 
 export interface RecordItem<T extends JsonObject = JsonObject> {
   id: string;
+  revision?: number;
   schema_version: number;
   data: T;
   created_at: string;
@@ -36,6 +37,9 @@ export const DEFAULT_LIMITS: HostLimits = { maxRecordBytes: 16 * 1024, maxListLi
 export type Theme = "dark" | "light";
 
 export interface AppContext {
+  capabilitiesVersion?: 2;
+  params?: { record: string; element: string | null };
+  user?: { id: string; displayName: string };
   protocol: typeof PROTOCOL_VERSION;
   app: { id: string; version: string };
   module: { id: string; type: "workspace.page" | "project.tab" };
@@ -58,7 +62,49 @@ export interface InitMessage {
 }
 
 /** Methods an app can call. */
+export type Mutation =
+  | { op: "create"; collection: string; data: JsonObject }
+  | { op: "replace"; collection: string; id: string; revision: number; data: JsonObject }
+  | { op: "remove"; collection: string; id: string; revision: number };
+export type Batch = { op: "batch"; key: string; dryRun?: boolean; changes: Mutation[] };
+export type BatchResult = {
+  dryRun: boolean;
+  changes: ({ id: string; revision: number } | { id: string; removed: true })[];
+};
+export type Query = {
+  op: "query";
+  collection: string;
+  where?: Record<string, string | boolean | number>;
+  sort?: "updated" | "-updated" | "id" | "-id";
+  limit?: number;
+  after?: string;
+};
+export type Usage = { bytes: number; records: number };
+export type Quota = { used: Usage; limits: Usage };
+export type Slot = "preferences" | "recovery";
+export type Port =
+  | "references_project"
+  | "references_research"
+  | "references_task"
+  | "references_competition"
+  | "references_calendar"
+  | "references_record";
+export type GraphRequest =
+  | { op: "search"; query?: string; after?: string }
+  | { op: "inspect"; id: string; after?: string }
+  | { op: "navigate"; id: string }
+  | { op: "change"; change: { source: string; port: Port; target: string | null; previous: string | null } };
+
 export interface HostMethods {
+  "storage.command": { params: Batch | Query | { op: "quota" }; result: Quota | RecordPage | BatchResult };
+  "host.preferences": {
+    params: { op: "get" | "clear"; slot: Slot } | { op: "set"; slot: Slot; value: JsonObject };
+    result: { value: JsonObject | null };
+  };
+  "host.graph": { params: GraphRequest; result: JsonObject };
+  "host.confirm": { params: { message: string }; result: boolean };
+  "host.download": { params: { name: string; bytes: ArrayBuffer }; result: boolean };
+
   "storage.list": { params: { collection: string; after?: string; limit?: number }; result: RecordPage };
   "storage.get": { params: { collection: string; recordId: string }; result: RecordItem };
   "storage.create": { params: { collection: string; data: JsonObject }; result: RecordItem };
@@ -98,6 +144,7 @@ export interface EventMessage<N extends EventName = EventName> {
 }
 
 export type ErrorCode =
+  | "conflict"
   | "bad_request"
   | "forbidden"
   | "not_found"

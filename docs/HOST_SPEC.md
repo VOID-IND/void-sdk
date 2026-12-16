@@ -159,3 +159,7 @@ local `.voidapp` instead. The flow is:
 2. Workspaces install it with the normal consent screen.
 3. A new release follows the normal update flow. Records carry over. Scope escalation requires fresh approval, and
    the old revision stops working at once.
+
+## Additive capabilities version 2
+
+[API 1.2 migration and usage](PLATFORM_API_1_2.md). The handshake remains protocol 1. Installed hosts advertise capabilitiesVersion 2. Optional methods are storage.command, host.graph, host.preferences, host.confirm and host.download. See the HostMethods types for each payload. Return unavailable for unsupported capabilities and conflict for a stale batch. Never downgrade a conditional mutation to legacy PUT.

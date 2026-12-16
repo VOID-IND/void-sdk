@@ -7,7 +7,7 @@ export const SCOPES = [
   "tools:invoke",
   "knowledge:read",
   "intelligence:read",
-  "lattice:read",
+  "lattice:read", "lattice:inspect", "lattice:write", "actions:invoke", "user:read",
 ] as const;
 export type Scope = (typeof SCOPES)[number];
 
@@ -52,6 +52,7 @@ export type Runtime = DeclarativeRuntime | SandboxRuntime;
 
 export interface Collection {
   name: string;
+  indexes?: string[];
   schemaPath: string;
   schemaVersion: number;
 }
@@ -60,7 +61,7 @@ export interface ToolContribution {
   id: string;
   title: string;
   description: string;
-  operation?: { type: "storage.count"; collection: string } | null;
+  operation?: { type:"action.v1"; moduleId:string; collections:string[]; allow:("get"|"query"|"create"|"replace"|"remove")[] } | { type: "storage.count"; collection: string } | null;
 }
 
 export interface CollectionKnowledgeV1 {
@@ -86,6 +87,9 @@ export interface ElementProvider {
   moduleId: string;
   collection: string;
   type: string;
+  publishedField?: string;
+  parentCollection?: string;
+  ports?: ("references_task"|"references_calendar"|"references_competition"|"references_record")[];
   primitive: ElementPrimitive;
   titleField: string;
 }
@@ -104,7 +108,7 @@ export interface AppManifest {
   knowledgeProviders?: KnowledgeProvider[];
   elements?: ElementProvider[];
   permissions: { scopes: Scope[] };
-  storage: { collections: Collection[] };
+  storage: { quota?: {bytes:number; records:number}; collections: Collection[] };
   runtime: Runtime;
 }
 

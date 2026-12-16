@@ -99,14 +99,17 @@ function mount() {
   const mod = currentModule();
   if (!mod) return;
   host = createMockHost({
-    collections: manifest.storage.collections.map((c) => ({ name: c.name, schema: state!.schemas[c.name] })),
+    ...(manifest.storage.quota ? {quota:manifest.storage.quota} : {}),
+    collections: manifest.storage.collections.map((c) => ({ ...c, schema: state!.schemas[c.name] })),
     seed: state!.seed,
     store: storeFor(manifest.id),
     context: {
+      ...(manifest.permissions.scopes.includes("user:read")
+        ? {user:{id:"11111111-1111-4111-8111-111111111111",displayName:"Local developer"}} : {}),
       app: { id: manifest.id, version: manifest.version },
       module: { id: mod.id, type: mod.type },
       projectId: mod.type === "project.tab" ? "22222222-2222-4222-8222-222222222222" : null,
-      canWrite: settings.canWrite,
+      canWrite: settings.canWrite && manifest.permissions.scopes.includes("storage:write"),
       theme: settings.theme,
     },
     onTitle: (title) => { document.title = `${title} · VOID dev`; },

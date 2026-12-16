@@ -1,6 +1,7 @@
 import {
   PROTOCOL_VERSION,
   VoidError,
+  type Batch, type BatchResult, type Query, type Quota, type Slot, type GraphRequest,
   type AppContext,
   type EventName,
   type HostEvents,
@@ -28,6 +29,21 @@ export interface Collection<T extends JsonObject = JsonObject> {
 export interface VoidApp {
   /** Current context. The object is replaced when the host sends a `context` or `theme` event. */
   readonly context: AppContext;
+  readonly commands: {
+    batch(input:Omit<Batch,"op">): Promise<BatchResult>;
+    query(input:Omit<Query,"op">): Promise<RecordPage>;
+    quota(): Promise<Quota>;
+  };
+  readonly prefs: {
+    get(slot?:Slot): Promise<JsonObject|null>;
+    set(value:JsonObject,slot?:Slot): Promise<void>;
+    clear(slot?:Slot): Promise<void>;
+  };
+  readonly host: {
+    download(name:string,bytes:ArrayBuffer): Promise<boolean>;
+    confirm(message:string): Promise<boolean>;
+    graph(request:GraphRequest): Promise<JsonObject>;
+  };
   readonly storage: { collection<T extends JsonObject = JsonObject>(name: string): Collection<T> };
   readonly ui: {
     setTitle(title: string): Promise<void>;
@@ -129,6 +145,21 @@ export function createApp(port: MessagePort, initial: AppContext, options: { aut
 
   const app: VoidApp = {
     get context() { return context; },
+    commands: {
+      batch: input => call("storage.command",{...input,op:"batch"}) as Promise<BatchResult>,
+      query: input => call("storage.command",{...input,op:"query"}) as Promise<RecordPage>,
+      quota: () => call("storage.command",{op:"quota"}) as Promise<Quota>,
+    },
+    prefs: {
+      get: async (slot="preferences") => (await call("host.preferences",{op:"get",slot})).value,
+      set: async (value,slot="preferences") => { await call("host.preferences",{op:"set",slot,value}); },
+      clear: async (slot="preferences") => { await call("host.preferences",{op:"clear",slot}); },
+    },
+    host: {
+      download: (name,bytes) => call("host.download",{name,bytes}),
+      confirm: message => call("host.confirm",{message}),
+      graph: request => call("host.graph",request),
+    },
     storage: {
       collection<T extends JsonObject = JsonObject>(collection: string): Collection<T> {
         const guard = <R>(fn: () => Promise<R>) => { try { return fn(); } catch (e) { return Promise.reject(e); } };
