@@ -13,6 +13,7 @@ const DECLARATIVE_EXPANDED = 2 * 1024 * 1024;
 const APP_EXPANDED = 8 * 1024 * 1024;
 
 function memberLimit(path: string): number {
+  if (path === "app/tools.js") return 1048576;
   if (path.startsWith("app/") && path.endsWith(".js")) return MAX_BUNDLE_BYTES;
   if (path.startsWith("app/") && path.endsWith(".css")) return MAX_STYLE_BYTES;
   return JSON_LIMIT;

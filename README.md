@@ -120,3 +120,5 @@ maintainers are in [docs/PUBLISHING.md](docs/PUBLISHING.md).
 ## License
 
 MIT
+
+[Authoring isolated MCP tools with VDK 0.3.0](docs/PLANNERS.md)

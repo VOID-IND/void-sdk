@@ -335,3 +335,21 @@ export function createTestApp(options: MockHostOptions): TestApp {
     },
   };
 }
+
+/** Validate a fixture for a trusted local unit test. Does not execute a bundle or grant storage access. */
+export function checkPlannerFixture(
+  definition: {inputSchema:object;outputSchema:object;collections:string[];allow:string[]},
+  input: JsonObject,
+  result: import("@void-platform/sdk").PlannerResult,
+): void {
+  if (validateRecord(definition.inputSchema,input).length) throw Error("Invalid planner input");
+  if ("conflict" in result) return;
+  const reading = "reads" in result;
+  const steps = reading ? result.reads : result.changes;
+  if (steps.length > (reading ? 16 : 32)) throw Error("Planner step limit exceeded");
+  for (const step of steps) {
+    if (!definition.collections.includes(step.collection) || !definition.allow.includes(step.op))
+      throw Error("Undeclared planner operation");
+  }
+  if (!reading && validateRecord(definition.outputSchema,result.output).length) throw Error("Invalid planner output");
+}

@@ -156,3 +156,18 @@ it("checks 1.2 consent, quotas, indexes and child mappings",()=>{
   expect(validateManifest({...m,platformApi:base.platformApi}).ok).toBe(false);
   expect(validateManifest({...m,storage:{...m.storage,quota:{records:10001,bytes:16384}}}).ok).toBe(false);
 });
+
+it("requires matching execution consent and a dedicated planner member",()=>{
+  const schema={type:"object",additionalProperties:false,properties:{}};
+  const operation={type:"planner.v1",moduleId:"main",allow:["create"],collections:["tasks"],inputSchema:schema,outputSchema:schema};
+  const m=sandbox({platformApi:{minimum:"1.2.0",maximumExclusive:"2.0.0"},
+    tools:[{id:"add",title:"Add",description:"Create a task",operation}]});
+  m.permissions.scopes.push("tools:invoke","tools:discover","actions:invoke");
+  expect(validateManifest(m).errors.length).toBeGreaterThan(0);
+  m.permissions.scopes.push("tools:execute");
+  const checked=validateManifest(m);
+  expect(checked.errors).toEqual([]);
+  expect(packagePaths(checked.manifest!)).toContain("app/tools.js");
+  operation.inputSchema.additionalProperties=true;
+  expect(validateManifest(m).errors.length).toBeGreaterThan(0);
+});

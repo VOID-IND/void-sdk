@@ -77,6 +77,7 @@ export class LiveSession {
   private async upload(project: Project, bundle: Bundle): Promise<number> {
     if (!this.session) throw new CliError("The live session has not started.");
     const overrides: Record<string, Uint8Array> = { "app/main.js": bundle.js };
+    if (bundle.tools) overrides["app/tools.js"] = bundle.tools;
     if (bundle.css) overrides["app/main.css"] = bundle.css;
     const packed = await packProject(project, overrides);
     const result = await this.client.request<{ revision: number }>(`/dev-sessions/${this.session.id}/bundle`, {

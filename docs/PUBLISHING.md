@@ -81,3 +81,10 @@ done
   `apps/api/src/schemas/extension_manifest.py`). Change them in Core first.
 - A bridge protocol change means bumping `PROTOCOL_VERSION`, shipping host support in Core first, and then releasing
   the SDK. Core's `apps/web/scripts/test-app-bridge.mjs` catches drift.
+
+## 0.3.0 release
+
+Use the five staged tarballs under .void/release in dependency order (manifest, sdk, testing,
+create-void-app, cli). AXIOM 0.5.0 locks the SHA-512 integrities of those exact tarballs.
+If rebuilding, compare each digest with the AXIOM lock before publication. After publication,
+verify npm ci from a clean AXIOM checkout, run npm run check, then submit the reviewed app bundle.

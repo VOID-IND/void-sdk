@@ -1,6 +1,6 @@
 {
   "name": "@void-platform/cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The `void` command: create, develop, validate, pack and submit VOID apps.",
   "license": "MIT",
   "type": "module",

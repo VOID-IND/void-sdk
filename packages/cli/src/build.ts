@@ -14,6 +14,7 @@ export const MAX_PACKAGE_BYTES = 4 * 1024 * 1024;
 
 export interface Bundle {
   js: Uint8Array;
+  tools?: Uint8Array;
   css?: Uint8Array;
 }
 
@@ -119,7 +120,19 @@ export async function buildBundle(project: Project, mode: "development" | "produ
   }
   try {
     const result = await esbuild(esbuildOptions(project, mode));
-    return toResult(project, result.outputFiles ?? [], result, mode === "production");
+    const built = toResult(project, result.outputFiles ?? [], result, mode === "production");
+    if (built.bundle && project.manifest.tools?.some(t => t.operation?.type === "planner.v1")) {
+      const plan = await esbuild({
+        absWorkingDir: project.root, stdin: { contents: 'export { plan } from "./src/tools.ts";', resolveDir: project.root }, bundle:true, write:false,
+        platform:"neutral", mainFields:["module","main"], target:"es2020", format:"iife", globalName:"VoidPlanner",
+        define:{"process.env.NODE_ENV":'"production"'}, minify:true, legalComments:"none", logLevel:"silent",
+      });
+      const bytes = plan.outputFiles[0]?.contents;
+      if (!bytes || plan.outputFiles.length !== 1 || bytes.length > 1048576)
+        throw new CliError("Expected one planner bundle up to 1 MiB.");
+      built.bundle.tools = bytes;
+    }
+    return built;
   } catch (error) {
     const failure = error as { errors?: Message[]; warnings?: Message[] };
     if (failure.errors) return toResult(project, [], { errors: failure.errors, warnings: failure.warnings ?? [] }, mode === "production");
@@ -134,12 +147,21 @@ export interface Watcher {
 /** Rebuilds on every source change. `onResult` runs after each build, including failed ones. */
 export async function watchBundle(project: Project, onResult: (result: BuildResult) => void): Promise<Watcher> {
   const options = esbuildOptions(project, "development");
+  const isolated = project.manifest.tools?.some(t => t.operation?.type === "planner.v1");
+  if (isolated) {
+    // Watch both entry graphs. Only the separate production IIFE goes to the live packager.
+    options.entryPoints = [...options.entryPoints as string[], "src/tools.ts"];
+    options.entryNames = "[name]";
+  }
   const ctx = await esbuildContext({
     ...options,
     plugins: [...(options.plugins ?? []), {
       name: "void-notify",
       setup(build) {
-        build.onEnd((result) => onResult(toResult(project, result.outputFiles ?? [], result, false)));
+        build.onEnd(async (result) => {
+          if (isolated && !result.errors.length) onResult(await buildBundle(project, "development"));
+          else onResult(toResult(project, result.outputFiles ?? [], result, false));
+        });
       },
     }],
   });
@@ -159,6 +181,11 @@ export async function writeBundle(project: Project, bundle: Bundle): Promise<str
   await mkdir(dirname(paths.js), { recursive: true });
   await writeFile(paths.js, bundle.js);
   written.push(paths.js);
+  if (bundle.tools) {
+    const path = join(project.root, "app/tools.js");
+    await writeFile(path, bundle.tools);
+    written.push(path);
+  }
   if (paths.css && bundle.css) {
     await mkdir(dirname(paths.css), { recursive: true });
     await writeFile(paths.css, bundle.css);
@@ -180,5 +207,5 @@ export async function bundleIsCurrent(project: Project, bundle: Bundle): Promise
       return false;
     }
   };
-  return (await same(paths.js, bundle.js)) && (paths.css ? await same(paths.css, bundle.css) : true);
+  return (!bundle.tools || await same(join(project.root,"app/tools.js"), bundle.tools)) && (await same(paths.js, bundle.js)) && (paths.css ? await same(paths.css, bundle.css) : true);
 }

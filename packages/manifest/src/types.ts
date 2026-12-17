@@ -4,7 +4,7 @@ export const SCOPES = [
   "storage:read",
   "storage:write",
   "tools:discover",
-  "tools:invoke",
+  "tools:invoke", "tools:execute",
   "knowledge:read",
   "intelligence:read",
   "lattice:read", "lattice:inspect", "lattice:write", "actions:invoke", "user:read",
@@ -61,7 +61,7 @@ export interface ToolContribution {
   id: string;
   title: string;
   description: string;
-  operation?: { type:"action.v1"; moduleId:string; collections:string[]; allow:("get"|"query"|"create"|"replace"|"remove")[] } | { type: "storage.count"; collection: string } | null;
+  operation?: {type:"planner.v1"; moduleId:string; collections:string[]; allow:("get"|"query"|"create"|"replace"|"remove")[]; inputSchema:Record<string,unknown>; outputSchema:Record<string,unknown>} | { type:"action.v1"; moduleId:string; collections:string[]; allow:("get"|"query"|"create"|"replace"|"remove")[] } | { type: "storage.count"; collection: string } | null;
 }
 
 export interface CollectionKnowledgeV1 {

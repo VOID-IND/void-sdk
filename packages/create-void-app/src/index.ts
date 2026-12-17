@@ -12,7 +12,7 @@ export type TemplateId = (typeof TEMPLATES)[number]["id"];
 const SLUG = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const RESERVED = new Set(["void", "void-core", "system", "internal"]);
 /** Versions of the VOID packages that generated apps depend on. */
-export const SDK_RANGE = "^0.2.0";
+export const SDK_RANGE = "^0.3.0";
 
 export function toSlug(input: string): string {
   return input

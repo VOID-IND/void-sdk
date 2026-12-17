@@ -1,3 +1,4 @@
+import { checkCollectionSchema } from "./schema.js";
 import {
   ELEMENT_PRIMITIVES,
   SCOPES,
@@ -334,10 +335,16 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
     if (!scopes.has("tools:discover")) c.error(p, "Tools require the tools:discover scope.");
     if (item.operation != null) {
       if (!isObject(item.operation)) return c.error(`${p}/operation`, "Expected an object.");
-      if (item.operation.type === "action.v1") {
+      if (item.operation.type === "action.v1" || item.operation.type === "planner.v1") {
         actions = true;
         const op = item.operation;
-        exactKeys(c,p,op,["type","moduleId","collections","allow"]);
+        const schemas = op.type === "planner.v1" ? ["inputSchema","outputSchema"] : [];
+        exactKeys(c,p,op,["type","moduleId","collections","allow",...schemas]);
+        for (const field of schemas) {
+          const schema = op[field];
+          if (!isObject(schema) || schema.additionalProperties !== false || checkCollectionSchema(schema).length)
+            c.error(p,"Tool schemas must be closed objects in the supported schema profile.");
+        }
         const names = list(c,p,op.collections,8), allow = list(c,p,op.allow,5);
         unique(c,p,names.map(String),"Action collection");
         unique(c,p,allow.map(String),"Action primitive");
@@ -363,6 +370,9 @@ export function validateManifest(input: unknown, options: ValidateOptions = {}):
   const operations = tools.filter((t) => isObject(t) && t.operation != null).length;
   if (operations === 0 && scopes.has("tools:invoke")) c.error("/permissions/scopes", "tools:invoke requires a tool with an operation.");
 
+  const isolated = tools.some(t => isObject(t) && isObject(t.operation) && t.operation.type === "planner.v1");
+  if (isolated !== scopes.has("tools:execute")) c.error("/tools","Isolated tools require matching tools:execute consent.");
+  if (isolated && sandbox && isObject(m.runtime) && m.runtime.entry === "app/tools.js") c.error("/runtime", "Planner and UI must be separate.");
   if (actions !== scopes.has("actions:invoke")) c.error("/tools","Actions require matching actions:invoke consent.");
   // Knowledge providers
   const providers = list(c, "/knowledgeProviders", m.knowledgeProviders, 16);
@@ -456,6 +466,7 @@ export function packagePaths(manifest: AppManifest): string[] {
   for (const collection of manifest.storage.collections) paths.add(collection.schemaPath);
   if (manifest.runtime.type === "sandbox") {
     paths.add(manifest.runtime.entry);
+    if (manifest.tools?.some(t => t.operation?.type === "planner.v1")) paths.add("app/tools.js");
     if (manifest.runtime.styles) paths.add(manifest.runtime.styles);
   }
   return [...paths].sort();

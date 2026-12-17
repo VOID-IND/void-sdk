@@ -1,6 +1,6 @@
 {
   "name": "create-void-app",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Scaffold a VOID app: `npm create void-app`.",
   "license": "MIT",
   "type": "module",

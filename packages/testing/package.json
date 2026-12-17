@@ -1,6 +1,6 @@
 {
   "name": "@void-platform/testing",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A local VOID host for unit tests and `void dev`: in-memory storage with Core's schema rules.",
   "license": "MIT",
   "type": "module",
